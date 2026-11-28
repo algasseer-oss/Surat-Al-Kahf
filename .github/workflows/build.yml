@@ -1,0 +1,56 @@
+
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Unzip project if uploaded as KahfApp.zip
+        run: |
+          if [ -f KahfApp.zip ]; then
+            unzip -oq KahfApp.zip
+            if [ -d KahfApp ]; then cp -r KahfApp/. . ; fi
+          fi
+
+      - name: Copy your files (pages / audio / icon)
+        run: |
+          mkdir -p app/src/main/assets/pages
+          if [ -d pages ]; then cp -r pages/. app/src/main/assets/pages/; fi
+          if [ -f icon.png ]; then
+            mkdir -p app/src/main/res/drawable-nodpi
+            cp icon.png app/src/main/res/drawable-nodpi/ic_launcher.png
+            rm -f app/src/main/res/drawable/ic_launcher.xml
+          fi
+
+      - name: Download pages 293-304 if you did not upload them
+        run: |
+          P=app/src/main/assets/pages
+          if ! ls $P | grep -qiE '\.(png|jpg|jpeg|webp)$'; then
+            for i in $(seq 293 304); do
+              curl -fL --retry 3 -A "Mozilla/5.0" -o "$P/page$i.png" "https://surahquran.com/img/pages-quran/page$i.png"
+            done
+          fi
+          ls -la $P
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Build debug APK
+        run: gradle assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KahfApp-apk
+          path: app/build/outputs/apk/debug/*.apk

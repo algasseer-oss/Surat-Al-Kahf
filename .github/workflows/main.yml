@@ -1,4 +1,3 @@
-
 name: Build APK
 
 on:
@@ -42,6 +41,13 @@ jobs:
             done
           fi
           ls -la $P
+
+      - name: Crop first page (show only Surat Al-Kahf, centered)
+        run: |
+          python3 -m pip install --quiet --break-system-packages pillow numpy
+          if [ -f app/src/main/assets/pages/page293.png ]; then
+            python3 tools/crop_first_page.py app/src/main/assets/pages/page293.png
+          fi
 
       - uses: gradle/actions/setup-gradle@v4
         with:

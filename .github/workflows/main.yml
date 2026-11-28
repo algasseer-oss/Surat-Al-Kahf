@@ -26,6 +26,9 @@ jobs:
         run: |
           mkdir -p app/src/main/assets/pages
           if [ -d pages ]; then cp -r pages/. app/src/main/assets/pages/; fi
+          for f in page*.png page*.jpg page*.webp; do
+            [ -f "$f" ] && cp "$f" app/src/main/assets/pages/ || true
+          done
           if [ -f icon.png ]; then
             mkdir -p app/src/main/res/drawable-nodpi
             cp icon.png app/src/main/res/drawable-nodpi/ic_launcher.png
@@ -41,13 +44,6 @@ jobs:
             done
           fi
           ls -la $P
-
-      - name: Crop first page (show only Surat Al-Kahf, centered)
-        run: |
-          python3 -m pip install --quiet --break-system-packages pillow numpy
-          if [ -f app/src/main/assets/pages/page293.png ]; then
-            python3 tools/crop_first_page.py app/src/main/assets/pages/page293.png
-          fi
 
       - uses: gradle/actions/setup-gradle@v4
         with:
